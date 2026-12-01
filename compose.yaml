@@ -1,0 +1,31 @@
+name: perpustakaanapp
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: perpustakaan
+      POSTGRES_USER: pustaka
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?isi .env}
+      PGTZ: Asia/Jakarta
+    volumes: [koleksi:/var/lib/postgresql]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U pustaka -d perpustakaan]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  web:
+    build: .
+    environment:
+      PGHOST: db
+      PGDATABASE: perpustakaan
+      PGUSER: pustaka
+      PGPASSWORD: ${DB_PASSWORD}
+      PGTZ: Asia/Jakarta
+      SUPER_PASSWORD: ${SUPER_PASSWORD:?jalankan node init-env.cjs}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?isi .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports: ["127.0.0.1:${WEB_PORT:-4500}:3000"]
+volumes:
+  koleksi:
